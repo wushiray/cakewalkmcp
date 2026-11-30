@@ -23,6 +23,8 @@
 1. 先读取安装目录里的 AGENTS.md 和 QUICKSTART.md，检查以下文件是否存在：
    runtime\node.exe、bin\cakewalk-mcp.js。
    如果缺文件，明确告诉我缺什么；不要把源码包当成完整便携包。
+   只报告实际核实的缺失项，不能从一个 node.exe 缺失推断整个 runtime 或 node_modules
+   目录都缺失。确需重新解压时使用新目录，保留已有目录和配置。
 2. 确认你所用客户端的 MCP 配置位置和格式，保留现有配置，添加名为 cakewalk 的
    stdio 服务。command 是安装目录下 runtime\node.exe 的绝对路径，args 是只包含
    bin\cakewalk-mcp.js 绝对路径的数组。command 与 args 分开，不要拼成一条命令。
@@ -72,6 +74,8 @@ MIDI 是音符数据；要听到声音，还需要可用的音源与输出路由
 1. 先读 AGENTS.md，调用 cw_doctor / cw_document_state，确认当前环境。
 2. 在用户临时目录下新建一个独立的、名称唯一的 CakewalkMCP-Demo 文件夹。
    所有本次 MIDI、导出和工程都放在那里，不覆盖已有文件。
+   即使 SONAR 当前打开了未保存的用户工程，也先完成第 2、3 步的独立文件工作；
+   只有第 4 步开始的宿主操作需要等待切换工程。缺少文件工具时如实报告缺工具。
 3. 用 cw_write_midi_file 写出三轨 MIDI，再用 cw_read_midi_file 读回，核对轨名、
    四小节长度、音符、通道和速度。中文 CP936 SONAR 使用显式 textEncoding:"gbk"；
    其他环境按实际编码选择，不要只把乱码当成文件损坏。
@@ -99,7 +103,14 @@ MIDI 是音符数据；要听到声音，还需要可用的音源与输出路由
 
 ```text
 只改刚才的演示工程：把旋律轨升高两个半音，力度调成原来的 85%，时值拉长到 120%。
-先检查选区，仅处理旋律，不改和弦和低音。需要 CAL 时按当前工具 schema 和手册执行，
+先查实际工具 schema，不猜工具名、参数或选轨命令。cw_document_state 不能证明音符选区；
+拿不到选区证据时，请我只选中旋律音符，取消其他声部的选择，再继续。
+仅处理旋律，不改和弦和低音。CAL 对应三次调用：
+program:"transpose", semitones:2；program:"scaleVelocity", percent:85；
+program:"setDuration", percent:120。每次 cw_cal_run 都必须显式 selectFirst:false，
+否则默认 selectFirst:true 会先选中全部，可能误改其他声部。每次运行前重新确认选区。
+本次不授权 addNotes / deleteNotes，不能通过复制再删除音符来代替这三项变换。
+先用 cw_cal_plan 核对计划；只有调用 cw_cal_run 并经导出读回才能报告实际执行。
 对话框需要我点就说清楚；不要只生成计划。保留原版，结果另存为新版本。
 完成后导出 MIDI 读回，告诉我实际音高、力度和时值是否按预期变化。
 ```
@@ -108,6 +119,7 @@ MIDI 是音符数据；要听到声音，还需要可用的音源与输出路由
 
 ```text
 只操作刚才的演示工程。先根据实际轨名和可见控件确认轨道，别猜编号：
+控件不可用时先读状态、检查视图，不要擅自关闭或重开可能未保存的工程。
 把旋律轨改名为「轻快主旋律」，把低音轨静音，再将旋律轨设为独奏。
 每项都读回核对，只有 verified:true 才报告完成；未验证就先排查，不要盲目重复点击。
 完成后列出实际状态；这些状态保留，方便我试听。
