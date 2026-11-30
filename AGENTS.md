@@ -13,6 +13,7 @@
 - **音轨模板：请求 ≠ 已验证。** BassRockRhythm 经 MCP 插入到新轨 3 后 `verified: true` 并经外部 AX 复核。但手动 插入菜单 → 音轨模板 对话框仍是必需前置（见下文）；插入后瞬时读取错误不代表插入失败，也**不要自动重试未验证的插入**——先重新读取确认。
 - **CAL 修复（2026-10-23 实测）。** `addNotes` 的缩进问题与 `deleteNotes` 的二进制 `&&` 已修好，真实导出先后验证为 18 个音符、删除后 6 个音符。仍然遵守：`deleteNotes` 必须带 `confirm:"deleteNotes"`，`addNotes` 的 intervals 限于 -127..127。
 - **只改部分音符时必须保留选区。** `cw_cal_run` 默认 `selectFirst:true`，会先选择全部；仅修改旋律等部分内容时，确认音符选区后每次显式传 `selectFirst:false`。`cw_document_state` 不能证明音符选区，不要猜选轨命令。转调、力度缩放、时值缩放分别用 `transpose` / `scaleVelocity` / `setDuration`，不能以 `addNotes` 加 `deleteNotes` 替代。计划不是执行证据。
+- **菜单编辑同样需要保留选区。** `cw_edit` 也默认 `selectFirst:true`；仅量化或移调部分音符时，每次显式传 `selectFirst:false`。`cw_quantize_plan` / `cw_transpose_plan` 只返回计划和选区规则，不会观察或确认选区。
 - 以下安全约束全部保留：破坏性确认、弹窗默认保留、T1 只检测不实现、surface 默认关闭且 read/dump/call/qi/probe 永久禁用、无工程不发送命令、只有 `verified: true` 才报成功、不盲重试。
 
 ## 0.2.0 发布更新
