@@ -106,6 +106,22 @@ test('tools/list returns a well-formed tool for every entry', async () => {
     assert.ok(t.inputSchema, `${t.name} needs an input schema`);
     assert.equal(t.inputSchema.type, 'object', `${t.name} schema must be an object`);
   }
+  const instrument = list.result.tools.find((t) => t.name === 'cw_insert_instrument');
+  assert.ok(names.has('cw_list_instruments'));
+  assert.deepEqual(instrument?.inputSchema.required, ['project', 'path']);
+  assert.equal(instrument.inputSchema.properties.path.minItems, 1);
+});
+
+test('instrument insertion refuses a project that does not match the active document', async () => {
+  const { replies } = await talk([...INIT,
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: {
+      name: 'cw_insert_instrument',
+      arguments: { project: 'no-such-project-instrument-regression', path: ['SI-Bass Guitar'] },
+    } },
+  ]);
+  const r = replies.find((x) => x.id === 2);
+  assert.equal(r.result?.isError, true);
+  assert.match(r.result.content[0].text, /active SONAR project does not match/);
 });
 
 test('every tool declares an object schema with typed properties', async () => {

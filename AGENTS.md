@@ -67,6 +67,14 @@ cw_set_volume / cw_set_pan / cw_apply_mix → 实时 MIDI 路线（需要轨道�
 滑块在 UI 层不可写（SONAR 忽略值写入模式）——这是产品限制，不要反复尝试 T5 路线。
 
 **插入音色/插件链：**
+`cw_list_instruments` 读取当前工程的「插入 → 软音源」菜单。传入
+`cw_document_state` 返回的精确工程名和分类路径，再用
+`cw_insert_instrument` 传入分类及插件名。例如 `path:["Piano","SI-Electric Piano"]`。
+保持 SONAR 和音轨视图在前台。只有 `verified:true` 才报插入成功。若未验证，先检查
+音源架、音轨和弹窗，避免重复插入。2026-12-02 在 Free License 实测新增了
+SI-Bass Guitar 与 SI-Electric Piano，轨道和音源架均已复核。
+
+**插入已有轨道模板：**
 ```text
 1. cw_list_track_templates   → 列出可用模板（可 filter；数量随安装变化，本机 184 个）
 2. cw_insert_track_template  → 插入并按新轨名验证
@@ -163,7 +171,7 @@ CAL **没有**音量、声像、独奏、录音臂的内建（grep 已确认为�
 ## 已知边界（不要浪费时间的地方）
 
 - **依赖自动化的分界**：安装器自动处理 npm 依赖（自带 `runtime\node.exe`，不需要系统装 Node）、loopMIDI 检测/安装/建端口、SONAR 的 MIDI 输入启用（TTSSEQ.INI）。**没有每次启动都要做的手工步骤**：控制面板是可选诊断件（`-WithSurface`），默认不安装，也不需要每会话重加。用户没有 loopMIDI 时，实时 MIDI 类工具（音符/音量/声像）不可用，其余照常——doctor 的 t4 会给出下载地址。安装 loopMIDI 本身会触发一次 UAC（它要装驱动）；不想装就加 `-LoopMidi skip`。
-- **插件参数级控制不存在。** FX 槽没有无障碍元素，逆向调用已证实会崩 SONAR（详见 ANALYSIS.md）。插件能力=模板插入，这是天花板。
+- **插件参数级控制不存在。** FX 槽没有无障碍元素，逆向调用已证实会崩 SONAR（详见 ANALYSIS.md）。已有轨的 FX 插入仍需在 SONAR 内完成。
 - **滑块（音量/声像/增益）和路由按钮（输入/输出）UI 不可写。** 前者走 MIDI CC，后者无解。
 - **音量写走 CakeScript 的 cw_set_track_volume 在本构建不可用**（会自动报 CAKESCRIPT_UNAVAILABLE 并附各通道状态表）。
 - **菜单栏按坐标点击不可靠**（元素名与绘制不匹配）——用元素索引或 T2 命令 id。

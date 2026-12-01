@@ -72,7 +72,7 @@ Output is a single JSON object on stdout.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('dump', 'find', 'toggle', 'set', 'click', 'listtracks', 'rename', 'inserttemplate')]
+    [ValidateSet('dump', 'find', 'toggle', 'set', 'click', 'listtracks', 'rename', 'inserttemplate', 'instrumentmenu')]
     [string]$Action,
     [string]$Label,
     [int]$Track = 0,
@@ -94,7 +94,12 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName UIAutomationTypes
-Add-Type -Path (Join-Path $PSScriptRoot 'Mouse.cs')
+if ($Action -eq 'instrumentmenu') {
+    Add-Type -Path @((Join-Path $PSScriptRoot 'Mouse.cs'), (Join-Path $PSScriptRoot 'InstrumentMenu.cs'))
+    . (Join-Path $PSScriptRoot 'instrument-menu.ps1')
+} else {
+    Add-Type -Path (Join-Path $PSScriptRoot 'Mouse.cs')
+}
 
 # The labels worth treating as controls. Used to keep `listtracks` from
 # reporting every unrelated element that happens to end in " on Track N".
@@ -412,6 +417,11 @@ try {
             }
             [ordered]@{ ok = $true; pid = (Get-SonarPid); count = $out.Count; controls = $out } |
                 ConvertTo-Json -Depth 6 -Compress
+        }
+
+        'instrumentmenu' {
+            $request = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Text)) | ConvertFrom-Json
+            Invoke-InstrumentMenu $root $request | ConvertTo-Json -Depth 7 -Compress
         }
 
         'inserttemplate' {
