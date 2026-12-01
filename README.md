@@ -514,7 +514,27 @@ with the top-level query (which returns the subkey names, where the path and
 plugin name already live). CLSIDs are now fetched per-plugin at ~10 ms when
 actually needed.
 
-### What cannot be done: attaching a plugin to a track
+### Insert a soft synth on a new instrument track
+
+Bring the SONAR Track view to the foreground with the target project open.
+Use the exact project name from `cw_document_state` in both calls. The list
+reads the live **Insert > Soft Synth** picker and returns its current labels.
+For example, on a machine that lists SI-Electric Piano under Piano:
+
+1. `cw_list_instruments` with `{"project":"Demo","path":[]}` lists the root.
+2. `cw_list_instruments` with `{"project":"Demo","path":["Piano"]}` lists that folder.
+3. `cw_insert_instrument` with `{"project":"Demo","path":["Piano","SI-Electric Piano"]}`
+   loads the synth and creates a single instrument track.
+
+Each label must match exactly. Duplicate labels within a folder are rejected.
+Keep **Ask Every Time** enabled in SONAR's soft-synth insertion options so the
+tool can select **Single Instrument Track**. If prompts are disabled, SONAR
+uses its saved insertion options. A `verified: true` result includes the new
+track's number and name. If readback is unavailable or a plugin displays a
+prompt, check the Synth Rack, tracks and dialogs before retrying. Tested on
+SONAR 2026.10 Build 021 under Free License.
+
+### Effects in an existing track's FX bin
 
 Measured on 32.10.0.021, and this is a real limitation:
 
@@ -532,15 +552,8 @@ is open or closed** — the category rows, plugin rows and the `音源架` / `Fx
 tabs carry no elements at all. And the track strips expose no FX-slot element
 either, so there is nothing to drop onto by name.
 
-`cw_plugin_insert_recipe` reports this. The workarounds, in order of how well
-they work:
-
-1. **Insert the plugin by hand** — fastest and most reliable.
-2. **`cw_add_track`** — inserts a track with SONAR's default instrument attached,
-   which is enough to hear a MIDI part.
-3. **Write the part as a .mid** — the program change picks a GM sound, so a
-   recognisable instrument plays without loading any plugin at all. This is how
-   the song in this repo gets its piano, bass and pad.
+`cw_plugin_insert_recipe` reports these FX-bin limits. Insert effects into an
+existing FX bin in SONAR.
 
 ## Mixing: what is reachable
 
@@ -582,10 +595,8 @@ values and re-opening it (strips unchanged), then copying to `song-mix-v2.mid`
 and opening that (new values appeared immediately). Write to a new filename each
 time, or close the document first.
 
-On the honest limits of "mixing" here: with no way to insert plugins, there is no
-EQ, compression or reverb to dial. What remains is the balance — level and
-placement of the parts. `mix.mjs` writes a full arrangement with that balance
-baked in.
+The adapter supplies level and pan balance. Insert EQ, compression or reverb
+in SONAR. `mix.mjs` writes a full arrangement with level and pan baked in.
 
 ## Coverage: what is exposed, and where the gaps really are
 
@@ -605,7 +616,7 @@ work:
 | Markers / arranger | 46 | 12 | markers added; the arranger is unprobed |
 | Mixing / routing | 22 | 2 | sends and buses are **drawn** — readable, not writable |
 | Editing | 30 | 3 | most need a selection first, and several are destructive |
-| Plugins | 24 | 0 | **insertion cannot be driven** — see the plugin section |
+| Plugins | 24 | 0 | The separate Soft Synth menu supports new instrument tracks |
 
 Two of those deserve spelling out, because "not covered" means something
 different in each case.
@@ -1518,10 +1529,8 @@ So the honest summary, after measuring both layers: **transformation** of
 existing notes is available through the edit dialogs (nine operations, five
 verified end to end); **creation, deletion and reading** through CAL (four
 operations, four verified); and **track rename, mute, routing, solo and arm**
-through CAL builtins and selection-based menu commands. What the paywall
-actually holds, as far as this investigation reached, is **plugin insertion** —
-and even that has a non-scripting alternative in the control-surface COM
-interface.
+through CAL builtins and selection-based menu commands. The separate Soft Synth
+menu supports instrument insertion under Free License on the tested build.
 
 ### Routes to CakeScript that were tried and do not work
 
@@ -1601,7 +1610,7 @@ adapter is about *stating what could and could not be established*.
 |---|---|---|
 | **Undo / redo / history** | ACE `history_edit` | **Closed** — `cw_undo`, `cw_redo`, `cw_history`, `cw_history_help`. Measured: rewinding to an older stack entry took a project from 16 notes to 8. |
 | **Clip CRUD** | ACE `clip_edit` (18 verbs) | Partial — split and merge exist as dialogs (`cw_edit`); create/delete/move/resize have no surface on this build. |
-| **Plugin insert → params → presets → editor UI** | ACE (the richest surface of the three) | **Blocked** — no insertion path exists; `cw_plugin_insert_recipe` records why. The only non-scripting routes are a control-surface COM plugin or a `.cwx` template. |
+| **Plugin insert → params → presets → editor UI** | ACE | Partial — `cw_insert_instrument` adds a soft synth on a new track. FX-bin insertion, plugin parameters and presets need SONAR UI. |
 | **Automation envelopes, sends/buses** | ACE `midiparam_*`, `vocalparam_*` | **Blocked** — drawn, not writable, and CAL has no envelope builtin. |
 | **Async job handles** | ACE `job_*` | Open — this adapter blocks and pushes budget management onto the caller (`cw_add_song_tracks(budgetMs)`). A server-side wrapper would close it cheaply. |
 | **Tick/time/bar conversion** | ACE `convert_edit` | Open — pure arithmetic, no host involvement needed. |
@@ -1700,9 +1709,11 @@ Details and the raw `QueryInterface` results are in
 | `cw_read_midi_file` | file | Parse a .mid — names, channels, notes, CC7/CC10 with pan spelled out |
 | `cw_plugins` | — | Registered plugin counts across all three sources, categories, missing files |
 | `cw_find_plugin` | — | Search 1208 plugins by name, with format (VST3/VST2/DX), kind and file presence |
-| `cw_plugin_insert_recipe` | — | What plugin discovery can do and why insertion cannot be driven |
+| `cw_plugin_insert_recipe` | — | Soft-synth insertion workflow and existing FX-bin limits |
 | `cw_song_instruments` | — | Instruments grouped by songwriting role |
 | `cw_add_track` | T2 | Insert a track (midi / audio / bus / folder / aux) |
+| `cw_list_instruments` | T2/T5 | List the live soft-synth menu for the active project |
+| `cw_insert_instrument` | T2/T5 | Load a specific soft synth and verify the new instrument track |
 | `cw_add_song_tracks` | T2 | Insert the tracks a simple arrangement needs |
 | `cw_insert_commands` | — | Every 插入 command with its id |
 | `cw_benchmark` | — | Measure every capability, grouped by transport |
@@ -1858,7 +1869,7 @@ on demand, at ~10 ms each.
 │   ├── jobs.js                # background job handles for the slow operations
 │   ├── run.js                 # CakeScript templates over T1
 │   ├── cake_templates.js      # parameterised CakeScript (Lua) programs
-│   └── server.js              # MCP tool definitions (89 tools; 97 with CAKEWALK_MCP_SURFACE=1)
+│   └── server.js              # MCP tool definitions (91 tools; 99 with CAKEWALK_MCP_SURFACE=1)
 ├── native\surface\            # the control-surface plugin (C, mingw)
 │   ├── cw_surface.c           # IControlSurface3 + worker thread + loopback bridge + diagnostics
 │   ├── build.cmd              # mingw gcc build (no MSVC on this machine)
