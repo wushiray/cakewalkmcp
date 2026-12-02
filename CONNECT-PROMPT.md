@@ -1,7 +1,7 @@
 # 连接提示词
 
 视频里说的「填一下安装路径，剩下的连接和检查交给 Agent」，用的就是下面这段。
-适用于 **Windows 上的 CakewalkMCP 0.2.1**。先从 [发布页面](https://github.com/wushiray/cakewalkmcp/releases/tag/v0.2.1) 下载 `cakewalkmcp-0.2.1.zip`，完整解压，运行 `双击部署.cmd`，查看安装结果与健康检查。
+适用于 **Windows 上的 CakewalkMCP 0.2.2**。先从 [发布页面](https://github.com/wushiray/cakewalkmcp/releases/tag/v0.2.2) 下载 `cakewalkmcp-0.2.2.zip`，完整解压，运行 `双击部署.cmd`，查看安装结果与健康检查。
 
 **部署位置自己选：解压到哪里，就部署在哪里。** 不需要放进 Cakewalk/SONAR 的安装目录。例如，完整解压到 `D:\音乐工具\cakewalkmcp` 后，在这个文件夹里双击 `双击部署.cmd` 即可；请保持整个文件夹完整，目录需要可写。
 
@@ -33,7 +33,7 @@
    如果你不能修改客户端设置，就给出可直接填写的配置和具体操作位置。
 3. 让客户端重新加载该 MCP 服务；若客户端要求重启，请明确告诉我操作步骤，
    等我完成后继续。以客户端实际能调用工具为准，不能仅凭配置已写入就报连接成功。
-   0.2.1 默认应有 89 个 cw_ 工具；数量不同先检查版本和可选功能配置。
+   0.2.2 默认提供 91 个 cw_ 工具。数量不符时，检查版本和可选功能配置。需要新增乐器轨时，用 `cw_list_instruments` 查找分类和音源，再调用 `cw_insert_instrument`。
 4. 连接后先调用 cw_doctor、cw_document_state，再按需要调用 cw_save_state。
    如实报告 SONAR 是否运行、是否打开工程、各通道的实际状态及修复建议。
    没启动 SONAR 时，告诉我需要启动；这不等于 MCP 配置失败。
