@@ -1,6 +1,6 @@
 # 快速上手（给使用这个适配器的人）
 
-当前 0.2.1 的验证范围、审计修复和未覆盖项见 [RELEASE-NOTES.md](RELEASE-NOTES.md)。
+当前 0.2.2 的验证范围和使用说明见 [RELEASE-NOTES.md](RELEASE-NOTES.md)。
 默认部署不启用 surface。仅在主动调试该组件时，需要给 SONAR 与 MCP 进程设置相同的
 64 位十六进制 `CW_SURFACE_TOKEN`；没有有效 token 时不会监听。内存读取和 vtable 调用已禁用。
 
@@ -15,6 +15,8 @@
 前提：Windows 10/11、已安装 Cakewalk SONAR。**不需要装 Node.js**——运行库随包携带。
 
 **推荐：双击项目根目录的 `双击部署.cmd`。** 保持整个项目文件夹完整。适配器本身**不需要管理员权限、不写 HKLM**；但如果你机器上没有 loopMIDI，安装器会调用它的官方安装包装驱动，**这一步会弹一次 UAC**（不想装就手动加 `-LoopMidi skip`）。窗口会显示安装结果并保留供查看，日志保存在 `deploy-logs/`。
+
+解压到你选定的位置即可从该目录部署。升级后把 MCP 客户端的启动路径指向新目录，并重启 MCP 连接。插入乐器轨时，让 SONAR 的音轨视图保持可见，用 `cw_list_instruments` 查找分类和音源，再让 Agent 调用 `cw_insert_instrument`。
 
 也可以手动运行：
 

@@ -15,6 +15,20 @@ param([string]$OutDir)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $Root = Split-Path -Parent $PSScriptRoot
+
+# Fail before staging if this checkout cannot produce a self-contained ZIP.
+$requiredFiles = @(
+  '双击部署.cmd', 'runtime/node.exe', 'runtime/npm.cmd',
+  'runtime/node_modules/npm/bin/npm-cli.js', 'node_modules/@modelcontextprotocol/sdk/package.json',
+  'node_modules/zod/package.json', 'vendor/loopMIDI/loopMIDISetup.exe',
+  'native/uia/cw_uia.ps1', 'native/uia/instrument-menu.ps1', 'native/uia/InstrumentMenu.cs'
+)
+foreach ($file in $requiredFiles) {
+  if (-not (Test-Path -LiteralPath (Join-Path $Root $file) -PathType Leaf)) {
+    throw "Cannot create a portable package: missing $file"
+  }
+}
+
 if (-not $OutDir) { $OutDir = Join-Path $Root 'dist' }
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 
@@ -34,14 +48,6 @@ try {
     $src = Join-Path $Root $item
     if (-not (Test-Path -LiteralPath $src)) { Write-Host "  skip (absent): $item"; continue }
     Copy-Item -LiteralPath $src -Destination $staging -Recurse -Force
-  }
-  # The launcher has a Chinese file name. This file has a BOM so the literal
-  # decodes, but a glob is safer than any literal: the round-5 audit found the
-  # zip shipping WITHOUT the launcher while the docs tell the user to
-  # double-click it. Take whichever *.cmd sits at the package root.
-  Get-ChildItem -LiteralPath $Root -Filter '*.cmd' -File | ForEach-Object {
-    Copy-Item -LiteralPath $_.FullName -Destination $staging -Force
-    Write-Host ("  launcher: {0}" -f $_.Name)
   }
   $name = 'cakewalkmcp-' + (Get-Content (Join-Path $Root 'package.json') -Raw | ConvertFrom-Json).version
   $zip = Join-Path $OutDir ($name + '.zip')

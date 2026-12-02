@@ -1,4 +1,14 @@
-# cakewalkmcp 0.2.1
+# cakewalkmcp 0.2.2
+
+Windows x64 便携预发布版。完整解压 `cakewalkmcp-0.2.2.zip`，双击
+`双击部署.cmd`，将 MCP 客户端指向该目录并重启连接。
+
+- `cw_list_instruments` 读取当前工程的软音源菜单。
+- `cw_insert_instrument` 按完整菜单路径添加软件音源及乐器轨。重名和错误工程名会被拒绝。
+- SONAR 2026.10 Build 021 免费许可下已实测 SI-Bass Guitar 和 SI-Electric Piano。
+  如收到 `verified:false`，先检查音轨和音源架，再决定是否重试。
+
+## 0.2.1 发布记录
 
 Windows x64 prerelease now accepted against the live host for the documented core
 workflow, with the explicit limits below. Upgrade from 0.2.0: that release may
